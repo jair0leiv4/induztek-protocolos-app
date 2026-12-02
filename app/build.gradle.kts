@@ -10,6 +10,10 @@ android {
         version = release(37)
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     defaultConfig {
         applicationId = "com.induztek.protocolos"
         minSdk = 23
@@ -83,7 +87,9 @@ dependencies {
     implementation(libs.retrofit.converter.gson)                // Gson: transforma el JSON en data classes
 
     // ---------- PRUEBAS ----------
-    testImplementation(libs.junit)                              // Pruebas unitarias (ValidatorsTest)
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)// Pruebas unitarias (ValidatorsTest)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
