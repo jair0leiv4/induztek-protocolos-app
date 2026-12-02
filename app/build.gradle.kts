@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "com.induztek.protocolos"
-        minSdk = 24
+        minSdk = 21
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -77,6 +77,10 @@ dependencies {
 
     // ---------- 6. CORRUTINAS ----------
     implementation(libs.kotlinx.coroutines.android)             // Corrutinas: tareas en segundo plano sin congelar la app
+
+    // ---------- 8. RETROFIT (API REST con Spring Boot) ----------
+    implementation(libs.retrofit)                               // Retrofit: convierte la API REST en una interfaz de Kotlin
+    implementation(libs.retrofit.converter.gson)                // Gson: transforma el JSON en data classes
 
     // ---------- PRUEBAS ----------
     testImplementation(libs.junit)                              // Pruebas unitarias (ValidatorsTest)
