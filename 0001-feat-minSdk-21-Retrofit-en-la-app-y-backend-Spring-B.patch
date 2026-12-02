@@ -1,0 +1,1980 @@
+From 2590acbb15626bace5d336a78857bc0b89813653 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 03:54:19 +0000
+Subject: [PATCH] feat: minSdk 21, Retrofit en la app y backend Spring Boot
+
+- app: minSdk 24 -> 21 (unico cambio de version)
+- app: Retrofit 2.9.0 + Gson (paquete network), permiso INTERNET
+- app: login contra el backend con respaldo en Room si no hay red
+- backend/: API REST Spring Boot + MySQL (usuarios, tipos, equipos, pruebas)
+- docs: guia para compilar y firmar la app
+---
+ .gitignore                                    |   5 +
+ app/build.gradle.kts                          |   6 +-
+ app/src/main/AndroidManifest.xml              |   2 +
+ .../induztek/protocolos/network/ApiService.kt |  74 +++++
+ .../com/induztek/protocolos/network/Dtos.kt   |  24 ++
+ .../protocolos/network/RetrofitClient.kt      |  20 ++
+ .../protocolos/viewmodel/LoginViewModel.kt    |  38 ++-
+ backend/.gitignore                            |   5 +
+ backend/.mvn/wrapper/maven-wrapper.properties |   3 +
+ backend/README.md                             |  44 +++
+ backend/mvnw                                  | 295 ++++++++++++++++++
+ backend/mvnw.cmd                              | 189 +++++++++++
+ backend/pom.xml                               |  46 +++
+ .../induztek/backend/BackendApplication.java  |  11 +
+ .../backend/controller/EquipoController.java  |  49 +++
+ .../backend/controller/PruebaController.java  |  37 +++
+ .../controller/TipoEquipoController.java      |  37 +++
+ .../backend/controller/UsuarioController.java |  50 +++
+ .../induztek/backend/dto/LoginRequest.java    |   5 +
+ .../induztek/backend/dto/UsuarioRequest.java  |  10 +
+ .../induztek/backend/dto/UsuarioResponse.java |  10 +
+ .../backend/exception/ConflictException.java  |   5 +
+ .../exception/GlobalExceptionHandler.java     |  54 ++++
+ .../exception/ResourceNotFoundException.java  |   5 +
+ .../exception/UnauthorizedException.java      |   5 +
+ .../com/induztek/backend/model/Equipo.java    |  27 ++
+ .../com/induztek/backend/model/Prueba.java    |  50 +++
+ .../induztek/backend/model/TipoEquipo.java    |  21 ++
+ .../com/induztek/backend/model/Usuario.java   |  36 +++
+ .../backend/repository/EquipoRepository.java  |   9 +
+ .../backend/repository/PruebaRepository.java  |  11 +
+ .../repository/TipoEquipoRepository.java      |  10 +
+ .../backend/repository/UsuarioRepository.java |  13 +
+ .../backend/service/EquipoService.java        |  56 ++++
+ .../backend/service/PruebaService.java        |  67 ++++
+ .../backend/service/TipoEquipoService.java    |  48 +++
+ .../backend/service/UsuarioService.java       |  88 ++++++
+ .../src/main/resources/application.properties |  17 +
+ backend/src/main/resources/data.sql           |   6 +
+ docs/GUIA_COMPILAR_Y_FIRMAR.md                |  91 ++++++
+ gradle/libs.versions.toml                     |   5 +
+ 41 files changed, 1579 insertions(+), 5 deletions(-)
+ create mode 100644 app/src/main/java/com/induztek/protocolos/network/ApiService.kt
+ create mode 100644 app/src/main/java/com/induztek/protocolos/network/Dtos.kt
+ create mode 100644 app/src/main/java/com/induztek/protocolos/network/RetrofitClient.kt
+ create mode 100644 backend/.gitignore
+ create mode 100644 backend/.mvn/wrapper/maven-wrapper.properties
+ create mode 100644 backend/README.md
+ create mode 100644 backend/mvnw
+ create mode 100644 backend/mvnw.cmd
+ create mode 100644 backend/pom.xml
+ create mode 100644 backend/src/main/java/com/induztek/backend/BackendApplication.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/controller/EquipoController.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/controller/PruebaController.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/controller/TipoEquipoController.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/controller/UsuarioController.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/dto/LoginRequest.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/dto/UsuarioRequest.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/dto/UsuarioResponse.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/exception/ConflictException.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/exception/GlobalExceptionHandler.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/exception/ResourceNotFoundException.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/exception/UnauthorizedException.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/model/Equipo.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/model/Prueba.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/model/TipoEquipo.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/model/Usuario.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/repository/EquipoRepository.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/repository/PruebaRepository.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/repository/TipoEquipoRepository.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/repository/UsuarioRepository.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/service/EquipoService.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/service/PruebaService.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/service/TipoEquipoService.java
+ create mode 100644 backend/src/main/java/com/induztek/backend/service/UsuarioService.java
+ create mode 100644 backend/src/main/resources/application.properties
+ create mode 100644 backend/src/main/resources/data.sql
+ create mode 100644 docs/GUIA_COMPILAR_Y_FIRMAR.md
+
+diff --git a/.gitignore b/.gitignore
+index 3b62996..da70f54 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -8,3 +8,8 @@
+ .externalNativeBuild
+ .cxx
+ local.properties
++
++# Firma de la app: NUNCA subir al repositorio
++keystore.properties
++*.jks
++*.keystore
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 7e69098..47a36c2 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -12,7 +12,7 @@ android {
+ 
+     defaultConfig {
+         applicationId = "com.induztek.protocolos"
+-        minSdk = 24
++        minSdk = 21
+         targetSdk = 37
+         versionCode = 1
+         versionName = "1.0"
+@@ -78,6 +78,10 @@ dependencies {
+     // ---------- 6. CORRUTINAS ----------
+     implementation(libs.kotlinx.coroutines.android)             // Corrutinas: tareas en segundo plano sin congelar la app
+ 
++    // ---------- 8. RETROFIT (API REST con Spring Boot) ----------
++    implementation(libs.retrofit)                               // Retrofit: convierte la API REST en una interfaz de Kotlin
++    implementation(libs.retrofit.converter.gson)                // Gson: transforma el JSON en data classes
++
+     // ---------- PRUEBAS ----------
+     testImplementation(libs.junit)                              // Pruebas unitarias (ValidatorsTest)
+     androidTestImplementation(platform(libs.androidx.compose.bom))
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 0b39013..f696a25 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -10,6 +10,7 @@
+         android:name="android.hardware.location.gps"
+         android:required="false" />
+ 
++    <uses-permission android:name="android.permission.INTERNET" />
+     <uses-permission android:name="android.permission.CAMERA" />
+     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+@@ -22,6 +23,7 @@
+         android:label="@string/app_name"
+         android:roundIcon="@mipmap/ic_launcher_round"
+         android:supportsRtl="true"
++        android:usesCleartextTraffic="true"
+         android:theme="@style/Theme.InduztekProtocolos">
+ 
+         <activity
+diff --git a/app/src/main/java/com/induztek/protocolos/network/ApiService.kt b/app/src/main/java/com/induztek/protocolos/network/ApiService.kt
+new file mode 100644
+index 0000000..a1a0a3a
+--- /dev/null
++++ b/app/src/main/java/com/induztek/protocolos/network/ApiService.kt
+@@ -0,0 +1,74 @@
++package com.induztek.protocolos.network
++
++import com.induztek.protocolos.model.Equipo
++import com.induztek.protocolos.model.Prueba
++import com.induztek.protocolos.model.TipoEquipo
++import retrofit2.Response
++import retrofit2.http.Body
++import retrofit2.http.DELETE
++import retrofit2.http.GET
++import retrofit2.http.POST
++import retrofit2.http.PUT
++import retrofit2.http.Path
++
++// Paso 3 de la guía: cada función es un endpoint del backend Spring Boot
++interface ApiService {
++
++    // ---------- Usuarios ----------
++    @POST("api/usuarios/login")
++    suspend fun login(@Body request: LoginRequest): Response<UsuarioResponse>
++
++    @GET("api/usuarios")
++    suspend fun listarUsuarios(): Response<List<UsuarioResponse>>
++
++    @POST("api/usuarios")
++    suspend fun crearUsuario(@Body usuario: UsuarioRequest): Response<UsuarioResponse>
++
++    @PUT("api/usuarios/{id}")
++    suspend fun actualizarUsuario(@Path("id") id: Long, @Body usuario: UsuarioRequest): Response<UsuarioResponse>
++
++    @DELETE("api/usuarios/{id}")
++    suspend fun eliminarUsuario(@Path("id") id: Long): Response<Unit>
++
++    // ---------- Tipos de equipo ----------
++    @GET("api/tipos-equipo")
++    suspend fun listarTipos(): Response<List<TipoEquipo>>
++
++    @POST("api/tipos-equipo")
++    suspend fun crearTipo(@Body tipo: TipoEquipo): Response<TipoEquipo>
++
++    @PUT("api/tipos-equipo/{id}")
++    suspend fun actualizarTipo(@Path("id") id: Long, @Body tipo: TipoEquipo): Response<TipoEquipo>
++
++    @DELETE("api/tipos-equipo/{id}")
++    suspend fun eliminarTipo(@Path("id") id: Long): Response<Unit>
++
++    // ---------- Equipos ----------
++    @GET("api/equipos")
++    suspend fun listarEquipos(): Response<List<Equipo>>
++
++    @POST("api/equipos")
++    suspend fun crearEquipo(@Body equipo: Equipo): Response<Equipo>
++
++    @PUT("api/equipos/{codigo}")
++    suspend fun actualizarEquipo(@Path("codigo") codigo: String, @Body equipo: Equipo): Response<Equipo>
++
++    @DELETE("api/equipos/{codigo}")
++    suspend fun eliminarEquipo(@Path("codigo") codigo: String): Response<Unit>
++
++    @GET("api/equipos/{codigo}/pruebas")
++    suspend fun pruebasDeEquipo(@Path("codigo") codigo: String): Response<List<Prueba>>
++
++    // ---------- Pruebas ----------
++    @GET("api/pruebas")
++    suspend fun listarPruebas(): Response<List<Prueba>>
++
++    @POST("api/pruebas")
++    suspend fun crearPrueba(@Body prueba: Prueba): Response<Prueba>
++
++    @PUT("api/pruebas/{id}")
++    suspend fun actualizarPrueba(@Path("id") id: Long, @Body prueba: Prueba): Response<Prueba>
++
++    @DELETE("api/pruebas/{id}")
++    suspend fun eliminarPrueba(@Path("id") id: Long): Response<Unit>
++}
+diff --git a/app/src/main/java/com/induztek/protocolos/network/Dtos.kt b/app/src/main/java/com/induztek/protocolos/network/Dtos.kt
+new file mode 100644
+index 0000000..a10d735
+--- /dev/null
++++ b/app/src/main/java/com/induztek/protocolos/network/Dtos.kt
+@@ -0,0 +1,24 @@
++package com.induztek.protocolos.network
++
++// Paso 2 de la guía: data classes con los mismos nombres que el JSON del backend.
++// Equipo, TipoEquipo y Prueba ya existen en model/ y coinciden con el JSON, así que se reutilizan.
++
++data class LoginRequest(
++    val email: String,
++    val password: String
++)
++
++data class UsuarioRequest(
++    val nombre: String,
++    val email: String,
++    val password: String,
++    val rol: String
++)
++
++// El backend nunca devuelve la contraseña
++data class UsuarioResponse(
++    val id: Long,
++    val nombre: String,
++    val email: String,
++    val rol: String
++)
+diff --git a/app/src/main/java/com/induztek/protocolos/network/RetrofitClient.kt b/app/src/main/java/com/induztek/protocolos/network/RetrofitClient.kt
+new file mode 100644
+index 0000000..5033ced
+--- /dev/null
++++ b/app/src/main/java/com/induztek/protocolos/network/RetrofitClient.kt
+@@ -0,0 +1,20 @@
++package com.induztek.protocolos.network
++
++import retrofit2.Retrofit
++import retrofit2.converter.gson.GsonConverterFactory
++
++// Paso 4 de la guía: instancia única de Retrofit
++object RetrofitClient {
++
++    // 10.0.2.2 = el PC visto desde el EMULADOR de Android Studio.
++    // Con un celular REAL usa la IP de tu PC en la WiFi, por ejemplo "http://192.168.1.50:8080/"
++    private const val BASE_URL = "http://10.0.2.2:8080/"
++
++    val instance: ApiService by lazy {
++        Retrofit.Builder()
++            .baseUrl(BASE_URL)
++            .addConverterFactory(GsonConverterFactory.create())
++            .build()
++            .create(ApiService::class.java)
++    }
++}
+diff --git a/app/src/main/java/com/induztek/protocolos/viewmodel/LoginViewModel.kt b/app/src/main/java/com/induztek/protocolos/viewmodel/LoginViewModel.kt
+index c7c4dca..5de19bb 100644
+--- a/app/src/main/java/com/induztek/protocolos/viewmodel/LoginViewModel.kt
++++ b/app/src/main/java/com/induztek/protocolos/viewmodel/LoginViewModel.kt
+@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
+ import com.induztek.protocolos.data.ProtocolosRepository
+ import com.induztek.protocolos.data.SesionManager
+ import com.induztek.protocolos.model.Usuario
++import com.induztek.protocolos.network.LoginRequest
++import com.induztek.protocolos.network.RetrofitClient
+ import com.induztek.protocolos.util.Validators
++import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.asStateFlow
+@@ -52,16 +55,43 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
+             _uiState.update { it.copy(cargando = true, loginError = null) }
+ 
+             repository.sembrarDatosIniciales() // crea admin y técnico si la base está vacía
+-            val usuario = repository.autenticar(s.email, s.password)
+ 
+-            if (usuario == null) {
++            // Primero el backend Spring Boot (Retrofit). Si no hay conexión, se usa la base local.
++            var usuario: Usuario? = null
++            var servidorRechazo = false
++            try {
++                val respuesta = RetrofitClient.instance.login(
++                    LoginRequest(s.email.trim().lowercase(), s.password)
++                )
++                if (respuesta.isSuccessful) {
++                    val cuerpo = respuesta.body()
++                    if (cuerpo != null) {
++                        usuario = Usuario(
++                            id = cuerpo.id, nombre = cuerpo.nombre, email = cuerpo.email,
++                            password = "", rol = cuerpo.rol
++                        )
++                    }
++                } else if (respuesta.code() == 401) {
++                    servidorRechazo = true // el servidor respondió: credenciales incorrectas
++                }
++            } catch (e: CancellationException) {
++                throw e
++            } catch (e: Exception) {
++                // Sin red o servidor apagado: se continúa con la base local
++            }
++            if (usuario == null && !servidorRechazo) {
++                usuario = repository.autenticar(s.email, s.password)
++            }
++
++            val encontrado = usuario
++            if (encontrado == null) {
+                 _uiState.update {
+                     it.copy(cargando = false, loginError = "Correo o contraseña incorrectos")
+                 }
+             } else {
+-                sesionManager.guardar(usuario)
++                sesionManager.guardar(encontrado)
+                 _uiState.update { it.copy(cargando = false) }
+-                onSuccess(usuario)
++                onSuccess(encontrado)
+             }
+         }
+     }
+diff --git a/backend/.gitignore b/backend/.gitignore
+new file mode 100644
+index 0000000..aa43b91
+--- /dev/null
++++ b/backend/.gitignore
+@@ -0,0 +1,5 @@
++target/
++.mvn/wrapper/maven-wrapper.jar
++HELP.md
++.idea/
++*.iml
+diff --git a/backend/.mvn/wrapper/maven-wrapper.properties b/backend/.mvn/wrapper/maven-wrapper.properties
+new file mode 100644
+index 0000000..0d710c4
+--- /dev/null
++++ b/backend/.mvn/wrapper/maven-wrapper.properties
+@@ -0,0 +1,3 @@
++wrapperVersion=3.3.4
++distributionType=only-script
++distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.1/apache-maven-3.10.1-bin.zip
+diff --git a/backend/README.md b/backend/README.md
+new file mode 100644
+index 0000000..af5fb6a
+--- /dev/null
++++ b/backend/README.md
+@@ -0,0 +1,44 @@
++# Backend Induztek Protocolos (Spring Boot + MySQL)
++
++API REST para la app Android. Estructura: `model` → `repository` → `service` → `controller` (+ `exception`, `dto`).
++
++## Requisitos
++- JDK 21
++- MySQL en `localhost:3306` (la BD `induztek_db` se crea sola)
++
++## Ejecutar
++```bash
++cd backend
++# usuario/clave de MySQL (por defecto root / vacía)
++export DB_USER=root DB_PASSWORD=tu_clave      # Windows PowerShell: $env:DB_USER="root"; $env:DB_PASSWORD="tu_clave"
++./mvnw spring-boot:run                         # Windows: mvnw.cmd spring-boot:run
++```
++Al iniciar se cargan (`data.sql`) los usuarios `admin@induztek.cl / Admin123` y `tecnico@induztek.cl / Tecnico123`
++y los 4 tipos de equipo, igual que la base local de la app.
++
++## URL desde la app
++- Emulador de Android Studio: `http://10.0.2.2:8080/` (ya configurada en `RetrofitClient.kt`)
++- Celular real: la IP de tu PC en la misma WiFi, p. ej. `http://192.168.1.50:8080/`
++  (cambia `BASE_URL` en `RetrofitClient.kt` y permite el puerto 8080 en el firewall de Windows)
++
++## Endpoints
++| Método | Ruta | Descripción |
++|---|---|---|
++| POST | `/api/usuarios/login` | `{ "email": "...", "password": "..." }` → 200 o 401 |
++| GET/POST | `/api/usuarios` | Listar / crear (la clave se guarda como SHA-256, nunca se devuelve) |
++| PUT/DELETE | `/api/usuarios/{id}` | Actualizar / eliminar |
++| GET/POST | `/api/tipos-equipo` | Listar / crear |
++| PUT/DELETE | `/api/tipos-equipo/{id}` | Actualizar / eliminar |
++| GET/POST | `/api/equipos` | Listar / crear (409 si el código existe) |
++| GET/PUT/DELETE | `/api/equipos/{codigo}` | Ver / actualizar / eliminar (borra sus pruebas) |
++| GET | `/api/equipos/{codigo}/pruebas` | Pruebas de un equipo |
++| GET/POST | `/api/pruebas` | Listar / crear (404 si el equipo no existe) |
++| GET/PUT/DELETE | `/api/pruebas/{id}` | Ver / actualizar / eliminar |
++
++## Probar sin la app
++```bash
++curl -X POST http://localhost:8080/api/usuarios/login -H "Content-Type: application/json" \
++     -d '{"email":"admin@induztek.cl","password":"Admin123"}'
++```
++
++> Proyecto académico: SHA-256 sin sal y sin autenticación por token. En producción usar BCrypt + Spring Security/JWT y HTTPS.
+diff --git a/backend/mvnw b/backend/mvnw
+new file mode 100644
+index 0000000..bd8896b
+--- /dev/null
++++ b/backend/mvnw
+@@ -0,0 +1,295 @@
++#!/bin/sh
++# ----------------------------------------------------------------------------
++# Licensed to the Apache Software Foundation (ASF) under one
++# or more contributor license agreements.  See the NOTICE file
++# distributed with this work for additional information
++# regarding copyright ownership.  The ASF licenses this file
++# to you under the Apache License, Version 2.0 (the
++# "License"); you may not use this file except in compliance
++# with the License.  You may obtain a copy of the License at
++#
++#    http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing,
++# software distributed under the License is distributed on an
++# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++# KIND, either express or implied.  See the License for the
++# specific language governing permissions and limitations
++# under the License.
++# ----------------------------------------------------------------------------
++
++# ----------------------------------------------------------------------------
++# Apache Maven Wrapper startup batch script, version 3.3.4
++#
++# Optional ENV vars
++# -----------------
++#   JAVA_HOME - location of a JDK home dir, required when download maven via java source
++#   MVNW_REPOURL - repo url base for downloading maven distribution
++#   MVNW_USERNAME/MVNW_PASSWORD - user and password for downloading maven
++#   MVNW_VERBOSE - true: enable verbose log; debug: trace the mvnw script; others: silence the output
++# ----------------------------------------------------------------------------
++
++set -euf
++[ "${MVNW_VERBOSE-}" != debug ] || set -x
++
++# OS specific support.
++native_path() { printf %s\\n "$1"; }
++case "$(uname)" in
++CYGWIN* | MINGW*)
++  [ -z "${JAVA_HOME-}" ] || JAVA_HOME="$(cygpath --unix "$JAVA_HOME")"
++  native_path() { cygpath --path --windows "$1"; }
++  ;;
++esac
++
++# set JAVACMD and JAVACCMD
++set_java_home() {
++  # For Cygwin and MinGW, ensure paths are in Unix format before anything is touched
++  if [ -n "${JAVA_HOME-}" ]; then
++    if [ -x "$JAVA_HOME/jre/sh/java" ]; then
++      # IBM's JDK on AIX uses strange locations for the executables
++      JAVACMD="$JAVA_HOME/jre/sh/java"
++      JAVACCMD="$JAVA_HOME/jre/sh/javac"
++    else
++      JAVACMD="$JAVA_HOME/bin/java"
++      JAVACCMD="$JAVA_HOME/bin/javac"
++
++      if [ ! -x "$JAVACMD" ] || [ ! -x "$JAVACCMD" ]; then
++        echo "The JAVA_HOME environment variable is not defined correctly, so mvnw cannot run." >&2
++        echo "JAVA_HOME is set to \"$JAVA_HOME\", but \"\$JAVA_HOME/bin/java\" or \"\$JAVA_HOME/bin/javac\" does not exist." >&2
++        return 1
++      fi
++    fi
++  else
++    JAVACMD="$(
++      'set' +e
++      'unset' -f command 2>/dev/null
++      'command' -v java
++    )" || :
++    JAVACCMD="$(
++      'set' +e
++      'unset' -f command 2>/dev/null
++      'command' -v javac
++    )" || :
++
++    if [ ! -x "${JAVACMD-}" ] || [ ! -x "${JAVACCMD-}" ]; then
++      echo "The java/javac command does not exist in PATH nor is JAVA_HOME set, so mvnw cannot run." >&2
++      return 1
++    fi
++  fi
++}
++
++# hash string like Java String::hashCode
++hash_string() {
++  str="${1:-}" h=0
++  while [ -n "$str" ]; do
++    char="${str%"${str#?}"}"
++    h=$(((h * 31 + $(LC_CTYPE=C printf %d "'$char")) % 4294967296))
++    str="${str#?}"
++  done
++  printf %x\\n $h
++}
++
++verbose() { :; }
++[ "${MVNW_VERBOSE-}" != true ] || verbose() { printf %s\\n "${1-}"; }
++
++die() {
++  printf %s\\n "$1" >&2
++  exit 1
++}
++
++trim() {
++  # MWRAPPER-139:
++  #   Trims trailing and leading whitespace, carriage returns, tabs, and linefeeds.
++  #   Needed for removing poorly interpreted newline sequences when running in more
++  #   exotic environments such as mingw bash on Windows.
++  printf "%s" "${1}" | tr -d '[:space:]'
++}
++
++scriptDir="$(dirname "$0")"
++scriptName="$(basename "$0")"
++
++# parse distributionUrl and optional distributionSha256Sum, requires .mvn/wrapper/maven-wrapper.properties
++while IFS="=" read -r key value; do
++  case "${key-}" in
++  distributionUrl) distributionUrl=$(trim "${value-}") ;;
++  distributionSha256Sum) distributionSha256Sum=$(trim "${value-}") ;;
++  esac
++done <"$scriptDir/.mvn/wrapper/maven-wrapper.properties"
++[ -n "${distributionUrl-}" ] || die "cannot read distributionUrl property in $scriptDir/.mvn/wrapper/maven-wrapper.properties"
++
++case "${distributionUrl##*/}" in
++maven-mvnd-*bin.*)
++  MVN_CMD=mvnd.sh _MVNW_REPO_PATTERN=/maven/mvnd/
++  case "${PROCESSOR_ARCHITECTURE-}${PROCESSOR_ARCHITEW6432-}:$(uname -a)" in
++  *AMD64:CYGWIN* | *AMD64:MINGW*) distributionPlatform=windows-amd64 ;;
++  :Darwin*x86_64) distributionPlatform=darwin-amd64 ;;
++  :Darwin*arm64) distributionPlatform=darwin-aarch64 ;;
++  :Linux*x86_64*) distributionPlatform=linux-amd64 ;;
++  *)
++    echo "Cannot detect native platform for mvnd on $(uname)-$(uname -m), use pure java version" >&2
++    distributionPlatform=linux-amd64
++    ;;
++  esac
++  distributionUrl="${distributionUrl%-bin.*}-$distributionPlatform.zip"
++  ;;
++maven-mvnd-*) MVN_CMD=mvnd.sh _MVNW_REPO_PATTERN=/maven/mvnd/ ;;
++*) MVN_CMD="mvn${scriptName#mvnw}" _MVNW_REPO_PATTERN=/org/apache/maven/ ;;
++esac
++
++# apply MVNW_REPOURL and calculate MAVEN_HOME
++# maven home pattern: ~/.m2/wrapper/dists/{apache-maven-<version>,maven-mvnd-<version>-<platform>}/<hash>
++[ -z "${MVNW_REPOURL-}" ] || distributionUrl="$MVNW_REPOURL$_MVNW_REPO_PATTERN${distributionUrl#*"$_MVNW_REPO_PATTERN"}"
++distributionUrlName="${distributionUrl##*/}"
++distributionUrlNameMain="${distributionUrlName%.*}"
++distributionUrlNameMain="${distributionUrlNameMain%-bin}"
++MAVEN_USER_HOME="${MAVEN_USER_HOME:-${HOME}/.m2}"
++MAVEN_HOME="${MAVEN_USER_HOME}/wrapper/dists/${distributionUrlNameMain-}/$(hash_string "$distributionUrl")"
++
++exec_maven() {
++  unset MVNW_VERBOSE MVNW_USERNAME MVNW_PASSWORD MVNW_REPOURL || :
++  exec "$MAVEN_HOME/bin/$MVN_CMD" "$@" || die "cannot exec $MAVEN_HOME/bin/$MVN_CMD"
++}
++
++if [ -d "$MAVEN_HOME" ]; then
++  verbose "found existing MAVEN_HOME at $MAVEN_HOME"
++  exec_maven "$@"
++fi
++
++case "${distributionUrl-}" in
++*?-bin.zip | *?maven-mvnd-?*-?*.zip) ;;
++*) die "distributionUrl is not valid, must match *-bin.zip or maven-mvnd-*.zip, but found '${distributionUrl-}'" ;;
++esac
++
++# prepare tmp dir
++if TMP_DOWNLOAD_DIR="$(mktemp -d)" && [ -d "$TMP_DOWNLOAD_DIR" ]; then
++  clean() { rm -rf -- "$TMP_DOWNLOAD_DIR"; }
++  trap clean HUP INT TERM EXIT
++else
++  die "cannot create temp dir"
++fi
++
++mkdir -p -- "${MAVEN_HOME%/*}"
++
++# Download and Install Apache Maven
++verbose "Couldn't find MAVEN_HOME, downloading and installing it ..."
++verbose "Downloading from: $distributionUrl"
++verbose "Downloading to: $TMP_DOWNLOAD_DIR/$distributionUrlName"
++
++# select .zip or .tar.gz
++if ! command -v unzip >/dev/null; then
++  distributionUrl="${distributionUrl%.zip}.tar.gz"
++  distributionUrlName="${distributionUrl##*/}"
++fi
++
++# verbose opt
++__MVNW_QUIET_WGET=--quiet __MVNW_QUIET_CURL=--silent __MVNW_QUIET_UNZIP=-q __MVNW_QUIET_TAR=''
++[ "${MVNW_VERBOSE-}" != true ] || __MVNW_QUIET_WGET='' __MVNW_QUIET_CURL='' __MVNW_QUIET_UNZIP='' __MVNW_QUIET_TAR=v
++
++# normalize http auth
++case "${MVNW_PASSWORD:+has-password}" in
++'') MVNW_USERNAME='' MVNW_PASSWORD='' ;;
++has-password) [ -n "${MVNW_USERNAME-}" ] || MVNW_USERNAME='' MVNW_PASSWORD='' ;;
++esac
++
++if [ -z "${MVNW_USERNAME-}" ] && command -v wget >/dev/null; then
++  verbose "Found wget ... using wget"
++  wget ${__MVNW_QUIET_WGET:+"$__MVNW_QUIET_WGET"} "$distributionUrl" -O "$TMP_DOWNLOAD_DIR/$distributionUrlName" || die "wget: Failed to fetch $distributionUrl"
++elif [ -z "${MVNW_USERNAME-}" ] && command -v curl >/dev/null; then
++  verbose "Found curl ... using curl"
++  curl ${__MVNW_QUIET_CURL:+"$__MVNW_QUIET_CURL"} -f -L -o "$TMP_DOWNLOAD_DIR/$distributionUrlName" "$distributionUrl" || die "curl: Failed to fetch $distributionUrl"
++elif set_java_home; then
++  verbose "Falling back to use Java to download"
++  javaSource="$TMP_DOWNLOAD_DIR/Downloader.java"
++  targetZip="$TMP_DOWNLOAD_DIR/$distributionUrlName"
++  cat >"$javaSource" <<-END
++	public class Downloader extends java.net.Authenticator
++	{
++	  protected java.net.PasswordAuthentication getPasswordAuthentication()
++	  {
++	    return new java.net.PasswordAuthentication( System.getenv( "MVNW_USERNAME" ), System.getenv( "MVNW_PASSWORD" ).toCharArray() );
++	  }
++	  public static void main( String[] args ) throws Exception
++	  {
++	    setDefault( new Downloader() );
++	    java.nio.file.Files.copy( java.net.URI.create( args[0] ).toURL().openStream(), java.nio.file.Paths.get( args[1] ).toAbsolutePath().normalize() );
++	  }
++	}
++	END
++  # For Cygwin/MinGW, switch paths to Windows format before running javac and java
++  verbose " - Compiling Downloader.java ..."
++  "$(native_path "$JAVACCMD")" "$(native_path "$javaSource")" || die "Failed to compile Downloader.java"
++  verbose " - Running Downloader.java ..."
++  "$(native_path "$JAVACMD")" -cp "$(native_path "$TMP_DOWNLOAD_DIR")" Downloader "$distributionUrl" "$(native_path "$targetZip")"
++fi
++
++# If specified, validate the SHA-256 sum of the Maven distribution zip file
++if [ -n "${distributionSha256Sum-}" ]; then
++  distributionSha256Result=false
++  if [ "$MVN_CMD" = mvnd.sh ]; then
++    echo "Checksum validation is not supported for maven-mvnd." >&2
++    echo "Please disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties." >&2
++    exit 1
++  elif command -v sha256sum >/dev/null; then
++    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | sha256sum -c - >/dev/null 2>&1; then
++      distributionSha256Result=true
++    fi
++  elif command -v shasum >/dev/null; then
++    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | shasum -a 256 -c >/dev/null 2>&1; then
++      distributionSha256Result=true
++    fi
++  else
++    echo "Checksum validation was requested but neither 'sha256sum' or 'shasum' are available." >&2
++    echo "Please install either command, or disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties." >&2
++    exit 1
++  fi
++  if [ $distributionSha256Result = false ]; then
++    echo "Error: Failed to validate Maven distribution SHA-256, your Maven distribution might be compromised." >&2
++    echo "If you updated your Maven version, you need to update the specified distributionSha256Sum property." >&2
++    exit 1
++  fi
++fi
++
++# unzip and move
++if command -v unzip >/dev/null; then
++  unzip ${__MVNW_QUIET_UNZIP:+"$__MVNW_QUIET_UNZIP"} "$TMP_DOWNLOAD_DIR/$distributionUrlName" -d "$TMP_DOWNLOAD_DIR" || die "failed to unzip"
++else
++  tar xzf${__MVNW_QUIET_TAR:+"$__MVNW_QUIET_TAR"} "$TMP_DOWNLOAD_DIR/$distributionUrlName" -C "$TMP_DOWNLOAD_DIR" || die "failed to untar"
++fi
++
++# Find the actual extracted directory name (handles snapshots where filename != directory name)
++actualDistributionDir=""
++
++# First try the expected directory name (for regular distributions)
++if [ -d "$TMP_DOWNLOAD_DIR/$distributionUrlNameMain" ]; then
++  if [ -f "$TMP_DOWNLOAD_DIR/$distributionUrlNameMain/bin/$MVN_CMD" ]; then
++    actualDistributionDir="$distributionUrlNameMain"
++  fi
++fi
++
++# If not found, search for any directory with the Maven executable (for snapshots)
++if [ -z "$actualDistributionDir" ]; then
++  # enable globbing to iterate over items
++  set +f
++  for dir in "$TMP_DOWNLOAD_DIR"/*; do
++    if [ -d "$dir" ]; then
++      if [ -f "$dir/bin/$MVN_CMD" ]; then
++        actualDistributionDir="$(basename "$dir")"
++        break
++      fi
++    fi
++  done
++  set -f
++fi
++
++if [ -z "$actualDistributionDir" ]; then
++  verbose "Contents of $TMP_DOWNLOAD_DIR:"
++  verbose "$(ls -la "$TMP_DOWNLOAD_DIR")"
++  die "Could not find Maven distribution directory in extracted archive"
++fi
++
++verbose "Found extracted Maven distribution directory: $actualDistributionDir"
++printf %s\\n "$distributionUrl" >"$TMP_DOWNLOAD_DIR/$actualDistributionDir/mvnw.url"
++mv -- "$TMP_DOWNLOAD_DIR/$actualDistributionDir" "$MAVEN_HOME" || [ -d "$MAVEN_HOME" ] || die "fail to move MAVEN_HOME"
++
++clean || :
++exec_maven "$@"
+diff --git a/backend/mvnw.cmd b/backend/mvnw.cmd
+new file mode 100644
+index 0000000..5761d94
+--- /dev/null
++++ b/backend/mvnw.cmd
+@@ -0,0 +1,189 @@
++<# : batch portion
++@REM ----------------------------------------------------------------------------
++@REM Licensed to the Apache Software Foundation (ASF) under one
++@REM or more contributor license agreements.  See the NOTICE file
++@REM distributed with this work for additional information
++@REM regarding copyright ownership.  The ASF licenses this file
++@REM to you under the Apache License, Version 2.0 (the
++@REM "License"); you may not use this file except in compliance
++@REM with the License.  You may obtain a copy of the License at
++@REM
++@REM    http://www.apache.org/licenses/LICENSE-2.0
++@REM
++@REM Unless required by applicable law or agreed to in writing,
++@REM software distributed under the License is distributed on an
++@REM "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++@REM KIND, either express or implied.  See the License for the
++@REM specific language governing permissions and limitations
++@REM under the License.
++@REM ----------------------------------------------------------------------------
++
++@REM ----------------------------------------------------------------------------
++@REM Apache Maven Wrapper startup batch script, version 3.3.4
++@REM
++@REM Optional ENV vars
++@REM   MVNW_REPOURL - repo url base for downloading maven distribution
++@REM   MVNW_USERNAME/MVNW_PASSWORD - user and password for downloading maven
++@REM   MVNW_VERBOSE - true: enable verbose log; others: silence the output
++@REM ----------------------------------------------------------------------------
++
++@IF "%__MVNW_ARG0_NAME__%"=="" (SET __MVNW_ARG0_NAME__=%~nx0)
++@SET __MVNW_CMD__=
++@SET __MVNW_ERROR__=
++@SET __MVNW_PSMODULEP_SAVE=%PSModulePath%
++@SET PSModulePath=
++@FOR /F "usebackq tokens=1* delims==" %%A IN (`powershell -noprofile "& {$scriptDir='%~dp0'; $script='%__MVNW_ARG0_NAME__%'; icm -ScriptBlock ([Scriptblock]::Create((Get-Content -Raw '%~f0'))) -NoNewScope}"`) DO @(
++  IF "%%A"=="MVN_CMD" (set __MVNW_CMD__=%%B) ELSE IF "%%B"=="" (echo %%A) ELSE (echo %%A=%%B)
++)
++@SET PSModulePath=%__MVNW_PSMODULEP_SAVE%
++@SET __MVNW_PSMODULEP_SAVE=
++@SET __MVNW_ARG0_NAME__=
++@SET MVNW_USERNAME=
++@SET MVNW_PASSWORD=
++@IF NOT "%__MVNW_CMD__%"=="" ("%__MVNW_CMD__%" %*)
++@echo Cannot start maven from wrapper >&2 && exit /b 1
++@GOTO :EOF
++: end batch / begin powershell #>
++
++$ErrorActionPreference = "Stop"
++if ($env:MVNW_VERBOSE -eq "true") {
++  $VerbosePreference = "Continue"
++}
++
++# calculate distributionUrl, requires .mvn/wrapper/maven-wrapper.properties
++$distributionUrl = (Get-Content -Raw "$scriptDir/.mvn/wrapper/maven-wrapper.properties" | ConvertFrom-StringData).distributionUrl
++if (!$distributionUrl) {
++  Write-Error "cannot read distributionUrl property in $scriptDir/.mvn/wrapper/maven-wrapper.properties"
++}
++
++switch -wildcard -casesensitive ( $($distributionUrl -replace '^.*/','') ) {
++  "maven-mvnd-*" {
++    $USE_MVND = $true
++    $distributionUrl = $distributionUrl -replace '-bin\.[^.]*$',"-windows-amd64.zip"
++    $MVN_CMD = "mvnd.cmd"
++    break
++  }
++  default {
++    $USE_MVND = $false
++    $MVN_CMD = $script -replace '^mvnw','mvn'
++    break
++  }
++}
++
++# apply MVNW_REPOURL and calculate MAVEN_HOME
++# maven home pattern: ~/.m2/wrapper/dists/{apache-maven-<version>,maven-mvnd-<version>-<platform>}/<hash>
++if ($env:MVNW_REPOURL) {
++  $MVNW_REPO_PATTERN = if ($USE_MVND -eq $False) { "/org/apache/maven/" } else { "/maven/mvnd/" }
++  $distributionUrl = "$env:MVNW_REPOURL$MVNW_REPO_PATTERN$($distributionUrl -replace "^.*$MVNW_REPO_PATTERN",'')"
++}
++$distributionUrlName = $distributionUrl -replace '^.*/',''
++$distributionUrlNameMain = $distributionUrlName -replace '\.[^.]*$','' -replace '-bin$',''
++
++$MAVEN_M2_PATH = "$HOME/.m2"
++if ($env:MAVEN_USER_HOME) {
++  $MAVEN_M2_PATH = "$env:MAVEN_USER_HOME"
++}
++
++if (-not (Test-Path -Path $MAVEN_M2_PATH)) {
++    New-Item -Path $MAVEN_M2_PATH -ItemType Directory | Out-Null
++}
++
++$MAVEN_WRAPPER_DISTS = $null
++if ((Get-Item $MAVEN_M2_PATH).Target[0] -eq $null) {
++  $MAVEN_WRAPPER_DISTS = "$MAVEN_M2_PATH/wrapper/dists"
++} else {
++  $MAVEN_WRAPPER_DISTS = (Get-Item $MAVEN_M2_PATH).Target[0] + "/wrapper/dists"
++}
++
++$MAVEN_HOME_PARENT = "$MAVEN_WRAPPER_DISTS/$distributionUrlNameMain"
++$MAVEN_HOME_NAME = ([System.Security.Cryptography.SHA256]::Create().ComputeHash([byte[]][char[]]$distributionUrl) | ForEach-Object {$_.ToString("x2")}) -join ''
++$MAVEN_HOME = "$MAVEN_HOME_PARENT/$MAVEN_HOME_NAME"
++
++if (Test-Path -Path "$MAVEN_HOME" -PathType Container) {
++  Write-Verbose "found existing MAVEN_HOME at $MAVEN_HOME"
++  Write-Output "MVN_CMD=$MAVEN_HOME/bin/$MVN_CMD"
++  exit $?
++}
++
++if (! $distributionUrlNameMain -or ($distributionUrlName -eq $distributionUrlNameMain)) {
++  Write-Error "distributionUrl is not valid, must end with *-bin.zip, but found $distributionUrl"
++}
++
++# prepare tmp dir
++$TMP_DOWNLOAD_DIR_HOLDER = New-TemporaryFile
++$TMP_DOWNLOAD_DIR = New-Item -Itemtype Directory -Path "$TMP_DOWNLOAD_DIR_HOLDER.dir"
++$TMP_DOWNLOAD_DIR_HOLDER.Delete() | Out-Null
++trap {
++  if ($TMP_DOWNLOAD_DIR.Exists) {
++    try { Remove-Item $TMP_DOWNLOAD_DIR -Recurse -Force | Out-Null }
++    catch { Write-Warning "Cannot remove $TMP_DOWNLOAD_DIR" }
++  }
++}
++
++New-Item -Itemtype Directory -Path "$MAVEN_HOME_PARENT" -Force | Out-Null
++
++# Download and Install Apache Maven
++Write-Verbose "Couldn't find MAVEN_HOME, downloading and installing it ..."
++Write-Verbose "Downloading from: $distributionUrl"
++Write-Verbose "Downloading to: $TMP_DOWNLOAD_DIR/$distributionUrlName"
++
++$webclient = New-Object System.Net.WebClient
++if ($env:MVNW_USERNAME -and $env:MVNW_PASSWORD) {
++  $webclient.Credentials = New-Object System.Net.NetworkCredential($env:MVNW_USERNAME, $env:MVNW_PASSWORD)
++}
++[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
++$webclient.DownloadFile($distributionUrl, "$TMP_DOWNLOAD_DIR/$distributionUrlName") | Out-Null
++
++# If specified, validate the SHA-256 sum of the Maven distribution zip file
++$distributionSha256Sum = (Get-Content -Raw "$scriptDir/.mvn/wrapper/maven-wrapper.properties" | ConvertFrom-StringData).distributionSha256Sum
++if ($distributionSha256Sum) {
++  if ($USE_MVND) {
++    Write-Error "Checksum validation is not supported for maven-mvnd. `nPlease disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties."
++  }
++  Import-Module $PSHOME\Modules\Microsoft.PowerShell.Utility -Function Get-FileHash
++  if ((Get-FileHash "$TMP_DOWNLOAD_DIR/$distributionUrlName" -Algorithm SHA256).Hash.ToLower() -ne $distributionSha256Sum) {
++    Write-Error "Error: Failed to validate Maven distribution SHA-256, your Maven distribution might be compromised. If you updated your Maven version, you need to update the specified distributionSha256Sum property."
++  }
++}
++
++# unzip and move
++Expand-Archive "$TMP_DOWNLOAD_DIR/$distributionUrlName" -DestinationPath "$TMP_DOWNLOAD_DIR" | Out-Null
++
++# Find the actual extracted directory name (handles snapshots where filename != directory name)
++$actualDistributionDir = ""
++
++# First try the expected directory name (for regular distributions)
++$expectedPath = Join-Path "$TMP_DOWNLOAD_DIR" "$distributionUrlNameMain"
++$expectedMvnPath = Join-Path "$expectedPath" "bin/$MVN_CMD"
++if ((Test-Path -Path $expectedPath -PathType Container) -and (Test-Path -Path $expectedMvnPath -PathType Leaf)) {
++  $actualDistributionDir = $distributionUrlNameMain
++}
++
++# If not found, search for any directory with the Maven executable (for snapshots)
++if (!$actualDistributionDir) {
++  Get-ChildItem -Path "$TMP_DOWNLOAD_DIR" -Directory | ForEach-Object {
++    $testPath = Join-Path $_.FullName "bin/$MVN_CMD"
++    if (Test-Path -Path $testPath -PathType Leaf) {
++      $actualDistributionDir = $_.Name
++    }
++  }
++}
++
++if (!$actualDistributionDir) {
++  Write-Error "Could not find Maven distribution directory in extracted archive"
++}
++
++Write-Verbose "Found extracted Maven distribution directory: $actualDistributionDir"
++Rename-Item -Path "$TMP_DOWNLOAD_DIR/$actualDistributionDir" -NewName $MAVEN_HOME_NAME | Out-Null
++try {
++  Move-Item -Path "$TMP_DOWNLOAD_DIR/$MAVEN_HOME_NAME" -Destination $MAVEN_HOME_PARENT | Out-Null
++} catch {
++  if (! (Test-Path -Path "$MAVEN_HOME" -PathType Container)) {
++    Write-Error "fail to move MAVEN_HOME"
++  }
++} finally {
++  try { Remove-Item $TMP_DOWNLOAD_DIR -Recurse -Force | Out-Null }
++  catch { Write-Warning "Cannot remove $TMP_DOWNLOAD_DIR" }
++}
++
++Write-Output "MVN_CMD=$MAVEN_HOME/bin/$MVN_CMD"
+diff --git a/backend/pom.xml b/backend/pom.xml
+new file mode 100644
+index 0000000..902fad3
+--- /dev/null
++++ b/backend/pom.xml
+@@ -0,0 +1,46 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
++         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
++    <modelVersion>4.0.0</modelVersion>
++    <parent>
++        <groupId>org.springframework.boot</groupId>
++        <artifactId>spring-boot-starter-parent</artifactId>
++        <version>4.2.0</version>
++        <relativePath/>
++    </parent>
++    <groupId>com.induztek</groupId>
++    <artifactId>backend</artifactId>
++    <version>0.0.1-SNAPSHOT</version>
++    <name>induztek-backend</name>
++    <description>API REST para la app Induztek Protocolos</description>
++    <properties>
++        <java.version>21</java.version>
++    </properties>
++    <dependencies>
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-data-jpa</artifactId>
++        </dependency>
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-validation</artifactId>
++        </dependency>
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-webmvc</artifactId>
++        </dependency>
++        <dependency>
++            <groupId>com.mysql</groupId>
++            <artifactId>mysql-connector-j</artifactId>
++            <scope>runtime</scope>
++        </dependency>
++    </dependencies>
++    <build>
++        <plugins>
++            <plugin>
++                <groupId>org.springframework.boot</groupId>
++                <artifactId>spring-boot-maven-plugin</artifactId>
++            </plugin>
++        </plugins>
++    </build>
++</project>
+diff --git a/backend/src/main/java/com/induztek/backend/BackendApplication.java b/backend/src/main/java/com/induztek/backend/BackendApplication.java
+new file mode 100644
+index 0000000..658fd40
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/BackendApplication.java
+@@ -0,0 +1,11 @@
++package com.induztek.backend;
++
++import org.springframework.boot.SpringApplication;
++import org.springframework.boot.autoconfigure.SpringBootApplication;
++
++@SpringBootApplication
++public class BackendApplication {
++    public static void main(String[] args) {
++        SpringApplication.run(BackendApplication.class, args);
++    }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/controller/EquipoController.java b/backend/src/main/java/com/induztek/backend/controller/EquipoController.java
+new file mode 100644
+index 0000000..2840117
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/controller/EquipoController.java
+@@ -0,0 +1,49 @@
++package com.induztek.backend.controller;
++
++import com.induztek.backend.model.Equipo;
++import com.induztek.backend.model.Prueba;
++import com.induztek.backend.service.EquipoService;
++import com.induztek.backend.service.PruebaService;
++import jakarta.validation.Valid;
++import org.springframework.http.HttpStatus;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.List;
++
++@RestController
++@RequestMapping("/api/equipos")
++public class EquipoController {
++
++    private final EquipoService service;
++    private final PruebaService pruebaService;
++
++    public EquipoController(EquipoService service, PruebaService pruebaService) {
++        this.service = service;
++        this.pruebaService = pruebaService;
++    }
++
++    @GetMapping
++    public List<Equipo> getAll() { return service.findAll(); }
++
++    @GetMapping("/{codigo}")
++    public Equipo getByCodigo(@PathVariable String codigo) { return service.findByCodigo(codigo); }
++
++    @GetMapping("/{codigo}/pruebas")
++    public List<Prueba> pruebasDe(@PathVariable String codigo) {
++        service.findByCodigo(codigo); // 404 si el equipo no existe
++        return pruebaService.findByEquipo(codigo);
++    }
++
++    @PostMapping
++    @ResponseStatus(HttpStatus.CREATED)
++    public Equipo create(@Valid @RequestBody Equipo e) { return service.create(e); }
++
++    @PutMapping("/{codigo}")
++    public Equipo update(@PathVariable String codigo, @Valid @RequestBody Equipo e) {
++        return service.update(codigo, e);
++    }
++
++    @DeleteMapping("/{codigo}")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    public void delete(@PathVariable String codigo) { service.delete(codigo); }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/controller/PruebaController.java b/backend/src/main/java/com/induztek/backend/controller/PruebaController.java
+new file mode 100644
+index 0000000..ba900ef
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/controller/PruebaController.java
+@@ -0,0 +1,37 @@
++package com.induztek.backend.controller;
++
++import com.induztek.backend.model.Prueba;
++import com.induztek.backend.service.PruebaService;
++import jakarta.validation.Valid;
++import org.springframework.http.HttpStatus;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.List;
++
++@RestController
++@RequestMapping("/api/pruebas")
++public class PruebaController {
++
++    private final PruebaService service;
++
++    public PruebaController(PruebaService service) { this.service = service; }
++
++    @GetMapping
++    public List<Prueba> getAll() { return service.findAll(); }
++
++    @GetMapping("/{id}")
++    public Prueba getById(@PathVariable Long id) { return service.findById(id); }
++
++    @PostMapping
++    @ResponseStatus(HttpStatus.CREATED)
++    public Prueba create(@Valid @RequestBody Prueba p) { return service.create(p); }
++
++    @PutMapping("/{id}")
++    public Prueba update(@PathVariable Long id, @Valid @RequestBody Prueba p) {
++        return service.update(id, p);
++    }
++
++    @DeleteMapping("/{id}")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    public void delete(@PathVariable Long id) { service.delete(id); }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/controller/TipoEquipoController.java b/backend/src/main/java/com/induztek/backend/controller/TipoEquipoController.java
+new file mode 100644
+index 0000000..e1af205
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/controller/TipoEquipoController.java
+@@ -0,0 +1,37 @@
++package com.induztek.backend.controller;
++
++import com.induztek.backend.model.TipoEquipo;
++import com.induztek.backend.service.TipoEquipoService;
++import jakarta.validation.Valid;
++import org.springframework.http.HttpStatus;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.List;
++
++@RestController
++@RequestMapping("/api/tipos-equipo")
++public class TipoEquipoController {
++
++    private final TipoEquipoService service;
++
++    public TipoEquipoController(TipoEquipoService service) { this.service = service; }
++
++    @GetMapping
++    public List<TipoEquipo> getAll() { return service.findAll(); }
++
++    @GetMapping("/{id}")
++    public TipoEquipo getById(@PathVariable Long id) { return service.findById(id); }
++
++    @PostMapping
++    @ResponseStatus(HttpStatus.CREATED)
++    public TipoEquipo create(@Valid @RequestBody TipoEquipo t) { return service.create(t); }
++
++    @PutMapping("/{id}")
++    public TipoEquipo update(@PathVariable Long id, @Valid @RequestBody TipoEquipo t) {
++        return service.update(id, t);
++    }
++
++    @DeleteMapping("/{id}")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    public void delete(@PathVariable Long id) { service.delete(id); }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/controller/UsuarioController.java b/backend/src/main/java/com/induztek/backend/controller/UsuarioController.java
+new file mode 100644
+index 0000000..f34b0d6
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/controller/UsuarioController.java
+@@ -0,0 +1,50 @@
++package com.induztek.backend.controller;
++
++import com.induztek.backend.dto.LoginRequest;
++import com.induztek.backend.dto.UsuarioRequest;
++import com.induztek.backend.dto.UsuarioResponse;
++import com.induztek.backend.service.UsuarioService;
++import jakarta.validation.Valid;
++import org.springframework.http.HttpStatus;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.List;
++
++@RestController
++@RequestMapping("/api/usuarios")
++public class UsuarioController {
++
++    private final UsuarioService service;
++
++    public UsuarioController(UsuarioService service) { this.service = service; }
++
++    @GetMapping
++    public List<UsuarioResponse> getAll() {
++        return service.findAll().stream().map(UsuarioResponse::de).toList();
++    }
++
++    @GetMapping("/{id}")
++    public UsuarioResponse getById(@PathVariable Long id) {
++        return UsuarioResponse.de(service.findById(id));
++    }
++
++    @PostMapping
++    @ResponseStatus(HttpStatus.CREATED)
++    public UsuarioResponse create(@Valid @RequestBody UsuarioRequest r) {
++        return UsuarioResponse.de(service.create(r));
++    }
++
++    @PutMapping("/{id}")
++    public UsuarioResponse update(@PathVariable Long id, @Valid @RequestBody UsuarioRequest r) {
++        return UsuarioResponse.de(service.update(id, r));
++    }
++
++    @DeleteMapping("/{id}")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    public void delete(@PathVariable Long id) { service.delete(id); }
++
++    @PostMapping("/login")
++    public UsuarioResponse login(@Valid @RequestBody LoginRequest r) {
++        return UsuarioResponse.de(service.login(r.email(), r.password()));
++    }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/dto/LoginRequest.java b/backend/src/main/java/com/induztek/backend/dto/LoginRequest.java
+new file mode 100644
+index 0000000..3182c9d
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/dto/LoginRequest.java
+@@ -0,0 +1,5 @@
++package com.induztek.backend.dto;
++
++import jakarta.validation.constraints.NotBlank;
++
++public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+diff --git a/backend/src/main/java/com/induztek/backend/dto/UsuarioRequest.java b/backend/src/main/java/com/induztek/backend/dto/UsuarioRequest.java
+new file mode 100644
+index 0000000..4f6eedd
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/dto/UsuarioRequest.java
+@@ -0,0 +1,10 @@
++package com.induztek.backend.dto;
++
++import jakarta.validation.constraints.Email;
++import jakarta.validation.constraints.NotBlank;
++
++public record UsuarioRequest(
++        @NotBlank String nombre,
++        @NotBlank @Email String email,
++        @NotBlank String password,   // clave en texto plano; el servidor la guarda como SHA-256
++        @NotBlank String rol) {}
+diff --git a/backend/src/main/java/com/induztek/backend/dto/UsuarioResponse.java b/backend/src/main/java/com/induztek/backend/dto/UsuarioResponse.java
+new file mode 100644
+index 0000000..2c75201
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/dto/UsuarioResponse.java
+@@ -0,0 +1,10 @@
++package com.induztek.backend.dto;
++
++import com.induztek.backend.model.Usuario;
++
++/** Nunca devuelve la clave. */
++public record UsuarioResponse(Long id, String nombre, String email, String rol) {
++    public static UsuarioResponse de(Usuario u) {
++        return new UsuarioResponse(u.getId(), u.getNombre(), u.getEmail(), u.getRol());
++    }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/exception/ConflictException.java b/backend/src/main/java/com/induztek/backend/exception/ConflictException.java
+new file mode 100644
+index 0000000..05053c8
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/exception/ConflictException.java
+@@ -0,0 +1,5 @@
++package com.induztek.backend.exception;
++
++public class ConflictException extends RuntimeException {
++    public ConflictException(String message) { super(message); }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/exception/GlobalExceptionHandler.java b/backend/src/main/java/com/induztek/backend/exception/GlobalExceptionHandler.java
+new file mode 100644
+index 0000000..fba2259
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/exception/GlobalExceptionHandler.java
+@@ -0,0 +1,54 @@
++package com.induztek.backend.exception;
++
++import org.springframework.dao.DataIntegrityViolationException;
++import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
++import org.springframework.web.bind.MethodArgumentNotValidException;
++import org.springframework.web.bind.annotation.ExceptionHandler;
++import org.springframework.web.bind.annotation.RestControllerAdvice;
++
++import java.time.LocalDateTime;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++/** Errores en un JSON uniforme para la app Android. */
++@RestControllerAdvice
++public class GlobalExceptionHandler {
++
++    @ExceptionHandler(ResourceNotFoundException.class)
++    public ResponseEntity<Map<String, Object>> notFound(ResourceNotFoundException ex) {
++        return body(HttpStatus.NOT_FOUND, ex.getMessage(), null);
++    }
++
++    @ExceptionHandler(ConflictException.class)
++    public ResponseEntity<Map<String, Object>> conflict(ConflictException ex) {
++        return body(HttpStatus.CONFLICT, ex.getMessage(), null);
++    }
++
++    @ExceptionHandler(UnauthorizedException.class)
++    public ResponseEntity<Map<String, Object>> unauthorized(UnauthorizedException ex) {
++        return body(HttpStatus.UNAUTHORIZED, ex.getMessage(), null);
++    }
++
++    @ExceptionHandler(DataIntegrityViolationException.class)
++    public ResponseEntity<Map<String, Object>> integrity(DataIntegrityViolationException ex) {
++        return body(HttpStatus.CONFLICT, "Violación de integridad de datos", null);
++    }
++
++    @ExceptionHandler(MethodArgumentNotValidException.class)
++    public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException ex) {
++        Map<String, String> errores = new LinkedHashMap<>();
++        ex.getBindingResult().getFieldErrors()
++                .forEach(e -> errores.putIfAbsent(e.getField(), e.getDefaultMessage()));
++        return body(HttpStatus.BAD_REQUEST, "Datos inválidos", errores);
++    }
++
++    private ResponseEntity<Map<String, Object>> body(HttpStatus status, String message, Object errors) {
++        Map<String, Object> map = new LinkedHashMap<>();
++        map.put("timestamp", LocalDateTime.now().toString());
++        map.put("status", status.value());
++        map.put("message", message);
++        if (errors != null) map.put("errors", errors);
++        return ResponseEntity.status(status).body(map);
++    }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/exception/ResourceNotFoundException.java b/backend/src/main/java/com/induztek/backend/exception/ResourceNotFoundException.java
+new file mode 100644
+index 0000000..2281569
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/exception/ResourceNotFoundException.java
+@@ -0,0 +1,5 @@
++package com.induztek.backend.exception;
++
++public class ResourceNotFoundException extends RuntimeException {
++    public ResourceNotFoundException(String message) { super(message); }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/exception/UnauthorizedException.java b/backend/src/main/java/com/induztek/backend/exception/UnauthorizedException.java
+new file mode 100644
+index 0000000..7f71b51
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/exception/UnauthorizedException.java
+@@ -0,0 +1,5 @@
++package com.induztek.backend.exception;
++
++public class UnauthorizedException extends RuntimeException {
++    public UnauthorizedException(String message) { super(message); }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/model/Equipo.java b/backend/src/main/java/com/induztek/backend/model/Equipo.java
+new file mode 100644
+index 0000000..419087a
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/model/Equipo.java
+@@ -0,0 +1,27 @@
++package com.induztek.backend.model;
++
++import jakarta.persistence.*;
++import jakarta.validation.constraints.NotBlank;
++
++@Entity
++@Table(name = "equipos")
++public class Equipo {
++    @Id
++    @NotBlank(message = "El código es obligatorio")
++    private String codigo;
++
++    @NotBlank(message = "El tipo es obligatorio")
++    @Column(nullable = false)
++    private String tipo;
++
++    @NotBlank(message = "La instalación es obligatoria")
++    @Column(nullable = false)
++    private String instalacion;
++
++    public String getCodigo() { return codigo; }
++    public void setCodigo(String codigo) { this.codigo = codigo; }
++    public String getTipo() { return tipo; }
++    public void setTipo(String tipo) { this.tipo = tipo; }
++    public String getInstalacion() { return instalacion; }
++    public void setInstalacion(String instalacion) { this.instalacion = instalacion; }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/model/Prueba.java b/backend/src/main/java/com/induztek/backend/model/Prueba.java
+new file mode 100644
+index 0000000..f31a219
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/model/Prueba.java
+@@ -0,0 +1,50 @@
++package com.induztek.backend.model;
++
++import jakarta.persistence.*;
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
++
++@Entity
++@Table(name = "pruebas")
++public class Prueba {
++    @Id
++    @GeneratedValue(strategy = GenerationType.IDENTITY)
++    private Long id;
++
++    @NotBlank(message = "El código del equipo es obligatorio")
++    @Column(nullable = false)
++    private String codigoEquipo;
++
++    @NotNull(message = "La tensión es obligatoria")
++    private Double tension;
++
++    @NotNull(message = "La aislación es obligatoria")
++    private Double aislacion;
++
++    @NotNull(message = "La fecha es obligatoria")
++    private Long fechaMillis;
++
++    private String fotoPath;
++    private Double latitud;
++    private Double longitud;
++    private String registradaPor = "";
++
++    public Long getId() { return id; }
++    public void setId(Long id) { this.id = id; }
++    public String getCodigoEquipo() { return codigoEquipo; }
++    public void setCodigoEquipo(String codigoEquipo) { this.codigoEquipo = codigoEquipo; }
++    public Double getTension() { return tension; }
++    public void setTension(Double tension) { this.tension = tension; }
++    public Double getAislacion() { return aislacion; }
++    public void setAislacion(Double aislacion) { this.aislacion = aislacion; }
++    public Long getFechaMillis() { return fechaMillis; }
++    public void setFechaMillis(Long fechaMillis) { this.fechaMillis = fechaMillis; }
++    public String getFotoPath() { return fotoPath; }
++    public void setFotoPath(String fotoPath) { this.fotoPath = fotoPath; }
++    public Double getLatitud() { return latitud; }
++    public void setLatitud(Double latitud) { this.latitud = latitud; }
++    public Double getLongitud() { return longitud; }
++    public void setLongitud(Double longitud) { this.longitud = longitud; }
++    public String getRegistradaPor() { return registradaPor; }
++    public void setRegistradaPor(String registradaPor) { this.registradaPor = registradaPor; }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/model/TipoEquipo.java b/backend/src/main/java/com/induztek/backend/model/TipoEquipo.java
+new file mode 100644
+index 0000000..6dfcd4c
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/model/TipoEquipo.java
+@@ -0,0 +1,21 @@
++package com.induztek.backend.model;
++
++import jakarta.persistence.*;
++import jakarta.validation.constraints.NotBlank;
++
++@Entity
++@Table(name = "tipos_equipo")
++public class TipoEquipo {
++    @Id
++    @GeneratedValue(strategy = GenerationType.IDENTITY)
++    private Long id;
++
++    @NotBlank(message = "El nombre es obligatorio")
++    @Column(nullable = false, unique = true)
++    private String nombre;
++
++    public Long getId() { return id; }
++    public void setId(Long id) { this.id = id; }
++    public String getNombre() { return nombre; }
++    public void setNombre(String nombre) { this.nombre = nombre; }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/model/Usuario.java b/backend/src/main/java/com/induztek/backend/model/Usuario.java
+new file mode 100644
+index 0000000..9edd550
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/model/Usuario.java
+@@ -0,0 +1,36 @@
++package com.induztek.backend.model;
++
++import jakarta.persistence.*;
++
++@Entity
++@Table(name = "usuarios")
++public class Usuario {
++    @Id
++    @GeneratedValue(strategy = GenerationType.IDENTITY)
++    private Long id;
++
++    @Column(nullable = false)
++    private String nombre;
++
++    @Column(nullable = false, unique = true)
++    private String email;
++
++    /** SHA-256 de la clave (igual que en la app). */
++    @Column(nullable = false)
++    private String password;
++
++    /** ADMIN o TECNICO */
++    @Column(nullable = false)
++    private String rol;
++
++    public Long getId() { return id; }
++    public void setId(Long id) { this.id = id; }
++    public String getNombre() { return nombre; }
++    public void setNombre(String nombre) { this.nombre = nombre; }
++    public String getEmail() { return email; }
++    public void setEmail(String email) { this.email = email; }
++    public String getPassword() { return password; }
++    public void setPassword(String password) { this.password = password; }
++    public String getRol() { return rol; }
++    public void setRol(String rol) { this.rol = rol; }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/repository/EquipoRepository.java b/backend/src/main/java/com/induztek/backend/repository/EquipoRepository.java
+new file mode 100644
+index 0000000..ff7d16d
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/repository/EquipoRepository.java
+@@ -0,0 +1,9 @@
++package com.induztek.backend.repository;
++
++import com.induztek.backend.model.Equipo;
++import org.springframework.data.jpa.repository.JpaRepository;
++import java.util.List;
++
++public interface EquipoRepository extends JpaRepository<Equipo, String> {
++    List<Equipo> findAllByOrderByCodigoAsc();
++}
+diff --git a/backend/src/main/java/com/induztek/backend/repository/PruebaRepository.java b/backend/src/main/java/com/induztek/backend/repository/PruebaRepository.java
+new file mode 100644
+index 0000000..fb22068
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/repository/PruebaRepository.java
+@@ -0,0 +1,11 @@
++package com.induztek.backend.repository;
++
++import com.induztek.backend.model.Prueba;
++import org.springframework.data.jpa.repository.JpaRepository;
++import java.util.List;
++
++public interface PruebaRepository extends JpaRepository<Prueba, Long> {
++    List<Prueba> findAllByOrderByFechaMillisDesc();
++    List<Prueba> findByCodigoEquipoOrderByFechaMillisDesc(String codigoEquipo);
++    void deleteByCodigoEquipo(String codigoEquipo);
++}
+diff --git a/backend/src/main/java/com/induztek/backend/repository/TipoEquipoRepository.java b/backend/src/main/java/com/induztek/backend/repository/TipoEquipoRepository.java
+new file mode 100644
+index 0000000..2737988
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/repository/TipoEquipoRepository.java
+@@ -0,0 +1,10 @@
++package com.induztek.backend.repository;
++
++import com.induztek.backend.model.TipoEquipo;
++import org.springframework.data.jpa.repository.JpaRepository;
++import java.util.List;
++
++public interface TipoEquipoRepository extends JpaRepository<TipoEquipo, Long> {
++    List<TipoEquipo> findAllByOrderByNombreAsc();
++    boolean existsByNombreIgnoreCase(String nombre);
++}
+diff --git a/backend/src/main/java/com/induztek/backend/repository/UsuarioRepository.java b/backend/src/main/java/com/induztek/backend/repository/UsuarioRepository.java
+new file mode 100644
+index 0000000..f37dcac
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/repository/UsuarioRepository.java
+@@ -0,0 +1,13 @@
++package com.induztek.backend.repository;
++
++import com.induztek.backend.model.Usuario;
++import org.springframework.data.jpa.repository.JpaRepository;
++import java.util.List;
++import java.util.Optional;
++
++public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
++    List<Usuario> findAllByOrderByNombreAsc();
++    Optional<Usuario> findByEmailIgnoreCase(String email);
++    boolean existsByEmailIgnoreCase(String email);
++    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
++}
+diff --git a/backend/src/main/java/com/induztek/backend/service/EquipoService.java b/backend/src/main/java/com/induztek/backend/service/EquipoService.java
+new file mode 100644
+index 0000000..a49edf1
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/service/EquipoService.java
+@@ -0,0 +1,56 @@
++package com.induztek.backend.service;
++
++import com.induztek.backend.exception.ConflictException;
++import com.induztek.backend.exception.ResourceNotFoundException;
++import com.induztek.backend.model.Equipo;
++import com.induztek.backend.repository.EquipoRepository;
++import com.induztek.backend.repository.PruebaRepository;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.util.List;
++
++@Service
++public class EquipoService {
++
++    private final EquipoRepository repository;
++    private final PruebaRepository pruebaRepository;
++
++    public EquipoService(EquipoRepository repository, PruebaRepository pruebaRepository) {
++        this.repository = repository;
++        this.pruebaRepository = pruebaRepository;
++    }
++
++    @Transactional(readOnly = true)
++    public List<Equipo> findAll() { return repository.findAllByOrderByCodigoAsc(); }
++
++    @Transactional(readOnly = true)
++    public Equipo findByCodigo(String codigo) {
++        return repository.findById(codigo)
++                .orElseThrow(() -> new ResourceNotFoundException("Equipo no encontrado: " + codigo));
++    }
++
++    @Transactional
++    public Equipo create(Equipo e) {
++        if (repository.existsById(e.getCodigo())) {
++            throw new ConflictException("Ya existe un equipo con código " + e.getCodigo());
++        }
++        return repository.save(e);
++    }
++
++    @Transactional
++    public Equipo update(String codigo, Equipo data) {
++        Equipo e = findByCodigo(codigo);
++        e.setTipo(data.getTipo());
++        e.setInstalacion(data.getInstalacion());
++        return repository.save(e);
++    }
++
++    /** Igual que ON DELETE CASCADE en la app: borra también sus pruebas. */
++    @Transactional
++    public void delete(String codigo) {
++        Equipo e = findByCodigo(codigo);
++        pruebaRepository.deleteByCodigoEquipo(codigo);
++        repository.delete(e);
++    }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/service/PruebaService.java b/backend/src/main/java/com/induztek/backend/service/PruebaService.java
+new file mode 100644
+index 0000000..4465d02
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/service/PruebaService.java
+@@ -0,0 +1,67 @@
++package com.induztek.backend.service;
++
++import com.induztek.backend.exception.ResourceNotFoundException;
++import com.induztek.backend.model.Prueba;
++import com.induztek.backend.repository.EquipoRepository;
++import com.induztek.backend.repository.PruebaRepository;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.util.List;
++
++@Service
++public class PruebaService {
++
++    private final PruebaRepository repository;
++    private final EquipoRepository equipoRepository;
++
++    public PruebaService(PruebaRepository repository, EquipoRepository equipoRepository) {
++        this.repository = repository;
++        this.equipoRepository = equipoRepository;
++    }
++
++    @Transactional(readOnly = true)
++    public List<Prueba> findAll() { return repository.findAllByOrderByFechaMillisDesc(); }
++
++    @Transactional(readOnly = true)
++    public List<Prueba> findByEquipo(String codigo) {
++        return repository.findByCodigoEquipoOrderByFechaMillisDesc(codigo);
++    }
++
++    @Transactional(readOnly = true)
++    public Prueba findById(Long id) {
++        return repository.findById(id)
++                .orElseThrow(() -> new ResourceNotFoundException("Prueba no encontrada: " + id));
++    }
++
++    @Transactional
++    public Prueba create(Prueba p) {
++        validarEquipo(p.getCodigoEquipo());
++        p.setId(null);
++        return repository.save(p);
++    }
++
++    @Transactional
++    public Prueba update(Long id, Prueba data) {
++        Prueba p = findById(id);
++        validarEquipo(data.getCodigoEquipo());
++        p.setCodigoEquipo(data.getCodigoEquipo());
++        p.setTension(data.getTension());
++        p.setAislacion(data.getAislacion());
++        p.setFechaMillis(data.getFechaMillis());
++        p.setFotoPath(data.getFotoPath());
++        p.setLatitud(data.getLatitud());
++        p.setLongitud(data.getLongitud());
++        p.setRegistradaPor(data.getRegistradaPor());
++        return repository.save(p);
++    }
++
++    @Transactional
++    public void delete(Long id) { repository.delete(findById(id)); }
++
++    private void validarEquipo(String codigo) {
++        if (!equipoRepository.existsById(codigo)) {
++            throw new ResourceNotFoundException("Equipo no encontrado: " + codigo);
++        }
++    }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/service/TipoEquipoService.java b/backend/src/main/java/com/induztek/backend/service/TipoEquipoService.java
+new file mode 100644
+index 0000000..9d00ab3
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/service/TipoEquipoService.java
+@@ -0,0 +1,48 @@
++package com.induztek.backend.service;
++
++import com.induztek.backend.exception.ConflictException;
++import com.induztek.backend.exception.ResourceNotFoundException;
++import com.induztek.backend.model.TipoEquipo;
++import com.induztek.backend.repository.TipoEquipoRepository;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.util.List;
++
++@Service
++public class TipoEquipoService {
++
++    private final TipoEquipoRepository repository;
++
++    public TipoEquipoService(TipoEquipoRepository repository) {
++        this.repository = repository;
++    }
++
++    @Transactional(readOnly = true)
++    public List<TipoEquipo> findAll() { return repository.findAllByOrderByNombreAsc(); }
++
++    @Transactional(readOnly = true)
++    public TipoEquipo findById(Long id) {
++        return repository.findById(id)
++                .orElseThrow(() -> new ResourceNotFoundException("Tipo no encontrado: " + id));
++    }
++
++    @Transactional
++    public TipoEquipo create(TipoEquipo t) {
++        if (repository.existsByNombreIgnoreCase(t.getNombre())) {
++            throw new ConflictException("El tipo ya existe: " + t.getNombre());
++        }
++        t.setId(null);
++        return repository.save(t);
++    }
++
++    @Transactional
++    public TipoEquipo update(Long id, TipoEquipo data) {
++        TipoEquipo t = findById(id);
++        t.setNombre(data.getNombre());
++        return repository.save(t);
++    }
++
++    @Transactional
++    public void delete(Long id) { repository.delete(findById(id)); }
++}
+diff --git a/backend/src/main/java/com/induztek/backend/service/UsuarioService.java b/backend/src/main/java/com/induztek/backend/service/UsuarioService.java
+new file mode 100644
+index 0000000..ed584d0
+--- /dev/null
++++ b/backend/src/main/java/com/induztek/backend/service/UsuarioService.java
+@@ -0,0 +1,88 @@
++package com.induztek.backend.service;
++
++import com.induztek.backend.dto.UsuarioRequest;
++import com.induztek.backend.exception.ConflictException;
++import com.induztek.backend.exception.ResourceNotFoundException;
++import com.induztek.backend.exception.UnauthorizedException;
++import com.induztek.backend.model.Usuario;
++import com.induztek.backend.repository.UsuarioRepository;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++import java.util.List;
++
++@Service
++public class UsuarioService {
++
++    private final UsuarioRepository repository;
++
++    public UsuarioService(UsuarioRepository repository) {
++        this.repository = repository;
++    }
++
++    @Transactional(readOnly = true)
++    public List<Usuario> findAll() {
++        return repository.findAllByOrderByNombreAsc();
++    }
++
++    @Transactional(readOnly = true)
++    public Usuario findById(Long id) {
++        return repository.findById(id)
++                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + id));
++    }
++
++    @Transactional(readOnly = true)
++    public Usuario login(String email, String password) {
++        Usuario u = repository.findByEmailIgnoreCase(email.trim())
++                .orElseThrow(() -> new UnauthorizedException("Correo o contraseña incorrectos"));
++        if (!u.getPassword().equals(sha256(password))) {
++            throw new UnauthorizedException("Correo o contraseña incorrectos");
++        }
++        return u;
++    }
++
++    @Transactional
++    public Usuario create(UsuarioRequest r) {
++        if (repository.existsByEmailIgnoreCase(r.email())) {
++            throw new ConflictException("El correo ya está registrado: " + r.email());
++        }
++        Usuario u = new Usuario();
++        aplicar(u, r);
++        return repository.save(u);
++    }
++
++    @Transactional
++    public Usuario update(Long id, UsuarioRequest r) {
++        Usuario u = findById(id);
++        if (repository.existsByEmailIgnoreCaseAndIdNot(r.email(), id)) {
++            throw new ConflictException("El correo ya está registrado: " + r.email());
++        }
++        aplicar(u, r);
++        return repository.save(u);
++    }
++
++    @Transactional
++    public void delete(Long id) {
++        repository.delete(findById(id));
++    }
++
++    private void aplicar(Usuario u, UsuarioRequest r) {
++        u.setNombre(r.nombre().trim());
++        u.setEmail(r.email().trim().toLowerCase());
++        u.setPassword(sha256(r.password()));
++        u.setRol(r.rol().equalsIgnoreCase("ADMIN") ? "ADMIN" : "TECNICO");
++    }
++
++    /** Misma "huella" que usa la app Android (Seguridad.sha256). */
++    static String sha256(String texto) {
++        try {
++            byte[] hash = MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8));
++            return HexFormat.of().formatHex(hash);
++        } catch (Exception e) {
++            throw new IllegalStateException(e);
++        }
++    }
++}
+diff --git a/backend/src/main/resources/application.properties b/backend/src/main/resources/application.properties
+new file mode 100644
+index 0000000..a88a0bc
+--- /dev/null
++++ b/backend/src/main/resources/application.properties
+@@ -0,0 +1,17 @@
++spring.application.name=induztek-backend
++server.port=8080
++# Escucha en todas las interfaces (necesario para probar desde un celular real en la misma WiFi)
++server.address=0.0.0.0
++
++# MySQL local (la BD se crea sola). Cambia usuario/clave con variables de entorno DB_USER y DB_PASSWORD
++spring.datasource.url=jdbc:mysql://localhost:3306/induztek_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
++spring.datasource.username=${DB_USER:root}
++spring.datasource.password=${DB_PASSWORD:}
++
++spring.jpa.hibernate.ddl-auto=update
++spring.jpa.show-sql=true
++spring.jpa.open-in-view=false
++
++# Datos iniciales (data.sql) despues de que Hibernate crea las tablas
++spring.sql.init.mode=always
++spring.jpa.defer-datasource-initialization=true
+diff --git a/backend/src/main/resources/data.sql b/backend/src/main/resources/data.sql
+new file mode 100644
+index 0000000..01fa274
+--- /dev/null
++++ b/backend/src/main/resources/data.sql
+@@ -0,0 +1,6 @@
++INSERT IGNORE INTO usuarios (nombre, email, password, rol) VALUES
++ ('Administrador', 'admin@induztek.cl', '3b612c75a7b5048a435fb6ec81e52ff92d6d795a8b5a9c17070f6a63c97a53b2', 'ADMIN'),
++ ('Técnico de terreno', 'tecnico@induztek.cl', '9aa3c98ffbadb9247e2be2182ed6cabd991ad32053fc1d154d8c542a444e03a7', 'TECNICO');
++
++INSERT IGNORE INTO tipos_equipo (nombre) VALUES
++ ('Transformador'), ('Relé de protección'), ('Celda de media tensión'), ('Cable');
+diff --git a/docs/GUIA_COMPILAR_Y_FIRMAR.md b/docs/GUIA_COMPILAR_Y_FIRMAR.md
+new file mode 100644
+index 0000000..ae41890
+--- /dev/null
++++ b/docs/GUIA_COMPILAR_Y_FIRMAR.md
+@@ -0,0 +1,91 @@
++# Compilar y firmar la app (APK / AAB)
++
++## 0. Conceptos
++- **Debug**: Android Studio lo firma solo con una clave de pruebas. Sirve para probar, **no** para publicar.
++- **Release**: lo firmas **tú** con tu propia clave (*keystore*). Esa firma identifica al autor: las actualizaciones futuras deben ir con la **misma** clave.
++- **APK**: se instala directo en un celular. **AAB**: formato que pide Google Play.
++- ⚠️ El archivo `.jks` es tu identidad. **Respáldalo** (pendrive/nube privada) y **nunca lo subas a GitHub** (ya quedó en `.gitignore`).
++
++## 1. Crear el keystore (una sola vez)
++Desde la terminal (el `keytool` viene con el JDK de Android Studio):
++```bash
++keytool -genkeypair -v -keystore induztek-release.jks -alias induztek \
++        -keyalg RSA -keysize 2048 -validity 10000
++```
++Te pedirá una clave del keystore, tus datos y la clave del alias. **Anótalas.**
++Guarda el archivo **fuera** del repo (por ejemplo `C:\Users\jairo\keys\induztek-release.jks`).
++
++## 2A. Forma gráfica (la más simple)
++1. `Build > Generate Signed App Bundle / APK…`
++2. Elige **APK** (o *Android App Bundle* para Play Store) → *Next*.
++3. *Choose existing…* y selecciona el `.jks`; escribe claves y alias → *Next*.
++4. Variante **release** → *Create*.
++5. Resultado: `app/release/app-release.apk` (o `.aab` en `app/release/`).
++
++## 2B. Forma por línea de comandos (repetible)
++1. Crea `keystore.properties` en la raíz del proyecto (está en `.gitignore`):
++```properties
++storeFile=C:/Users/jairo/keys/induztek-release.jks
++storePassword=TU_CLAVE_KEYSTORE
++keyAlias=induztek
++keyPassword=TU_CLAVE_ALIAS
++```
++2. En `app/build.gradle.kts` agrega arriba del bloque `android { }`:
++```kotlin
++import java.util.Properties
++
++val keystoreProps = Properties().apply {
++    val f = rootProject.file("keystore.properties")
++    if (f.exists()) f.inputStream().use { load(it) }
++}
++```
++   y dentro de `android { }`:
++```kotlin
++signingConfigs {
++    create("release") {
++        if (keystoreProps.isNotEmpty()) {
++            storeFile = file(keystoreProps["storeFile"] as String)
++            storePassword = keystoreProps["storePassword"] as String
++            keyAlias = keystoreProps["keyAlias"] as String
++            keyPassword = keystoreProps["keyPassword"] as String
++        }
++    }
++}
++buildTypes {
++    release {
++        signingConfig = signingConfigs.getByName("release")
++        // (deja tal cual el bloque optimization que ya tienes)
++    }
++}
++```
++3. Compila:
++```bash
++./gradlew assembleRelease     # APK  → app/build/outputs/apk/release/app-release.apk
++./gradlew bundleRelease       # AAB  → app/build/outputs/bundle/release/app-release.aab
++```
++(En Windows: `gradlew.bat assembleRelease`.)
++
++## 3. Verificar la firma
++```bash
++# apksigner está en  <Android SDK>/build-tools/<versión>/
++apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
++```
++Debe decir `Verifies` y mostrar tu certificado. Con `minSdk = 21` Gradle activa solo la firma v1 (necesaria en Android 5–6) además de v2/v3, no tienes que configurar nada.
++
++## 4. Instalar en un celular
++```bash
++adb install -r app/build/outputs/apk/release/app-release.apk
++```
++O pasa el `.apk` al celular y ábrelo (activa *instalar apps desconocidas*).
++
++## 5. Firma manual (solo si tienes un APK sin firmar)
++```bash
++zipalign -v -p 4 app-release-unsigned.apk app-aligned.apk
++apksigner sign --ks induztek-release.jks --out app-release-signed.apk app-aligned.apk
++```
++Primero `zipalign`, **después** `apksigner` (al revés se invalida la firma).
++
++## 6. Antes de publicar
++- Sube `versionCode` (entero, siempre mayor) y `versionName` en `defaultConfig` en cada versión.
++- En Play Store, activa **Play App Signing**: Google guarda la clave final y tu `.jks` pasa a ser clave de subida (se puede reponer si la pierdes).
++- Si el backend va a internet, cambia `BASE_URL` a `https://…` y quita `usesCleartextTraffic` del manifiesto.
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 2dd6c03..fc853f7 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -15,6 +15,7 @@ camerax = "1.4.1"
+ coroutines = "1.9.0"
+ coil = "2.7.0"
+ datastore = "1.1.1"
++retrofit = "2.9.0"
+ 
+ [libraries]
+ # Base de Android
+@@ -62,6 +63,10 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
+ # Coil (mostrar las fotos guardadas)
+ coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+ 
++# Retrofit (consumir la API REST del backend Spring Boot)
++retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
++retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
++
+ # Pruebas
+ junit = { group = "junit", name = "junit", version.ref = "junit" }
+ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+-- 
+2.43.0
+

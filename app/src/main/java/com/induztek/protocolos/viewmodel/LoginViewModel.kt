@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.induztek.protocolos.data.ProtocolosRepository
 import com.induztek.protocolos.data.SesionManager
 import com.induztek.protocolos.model.Usuario
+import com.induztek.protocolos.network.LoginRequest
+import com.induztek.protocolos.network.RetrofitClient
 import com.induztek.protocolos.util.Validators
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,16 +55,43 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(cargando = true, loginError = null) }
 
             repository.sembrarDatosIniciales() // crea admin y técnico si la base está vacía
-            val usuario = repository.autenticar(s.email, s.password)
 
-            if (usuario == null) {
+            // Primero el backend Spring Boot (Retrofit). Si no hay conexión, se usa la base local.
+            var usuario: Usuario? = null
+            var servidorRechazo = false
+            try {
+                val respuesta = RetrofitClient.instance.login(
+                    LoginRequest(s.email.trim().lowercase(), s.password)
+                )
+                if (respuesta.isSuccessful) {
+                    val cuerpo = respuesta.body()
+                    if (cuerpo != null) {
+                        usuario = Usuario(
+                            id = cuerpo.id, nombre = cuerpo.nombre, email = cuerpo.email,
+                            password = "", rol = cuerpo.rol
+                        )
+                    }
+                } else if (respuesta.code() == 401) {
+                    servidorRechazo = true // el servidor respondió: credenciales incorrectas
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Sin red o servidor apagado: se continúa con la base local
+            }
+            if (usuario == null && !servidorRechazo) {
+                usuario = repository.autenticar(s.email, s.password)
+            }
+
+            val encontrado = usuario
+            if (encontrado == null) {
                 _uiState.update {
                     it.copy(cargando = false, loginError = "Correo o contraseña incorrectos")
                 }
             } else {
-                sesionManager.guardar(usuario)
+                sesionManager.guardar(encontrado)
                 _uiState.update { it.copy(cargando = false) }
-                onSuccess(usuario)
+                onSuccess(encontrado)
             }
         }
     }

@@ -8,3 +8,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firma de la app: NUNCA subir al repositorio
+keystore.properties
+*.jks
+*.keystore
